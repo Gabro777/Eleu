@@ -115,8 +115,10 @@ public sealed class Grid
         {
             var parts = row.Select((cell, c) => (Name: c < header.Count ? header[c] : "", Value: Text(cell)))
                 .Where(x => x.Value.Length > 0)
-                .Select(x => x.Name.Length > 0 ? $"{x.Name}: {x.Value}" : x.Value);
-            Add(string.Join("; ", parts), Page(row));
+                .Select(x => x.Name.Length > 0 ? $"{x.Name}: {x.Value}" : x.Value).ToList();
+            // A row with all its cells empty says nothing (in Braille it would be a blank line).
+            if (parts.Count > 0)
+                Add(string.Join("; ", parts), Page(row));
         }
         Add("Fine tabella", Page(Rows[^1]));
         return result;

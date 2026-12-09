@@ -1,11 +1,11 @@
-# Eleu 1.5.3
+# Eleu 1.5.4
 
 Eleu è un programma di scrittura per Windows pensato per persone cieche e ipovedenti: tutto dalla tastiera, con lo
 screen reader (NVDA, JAWS, Assistente vocale), con il Braille e con la voce. Gratuito e libero, con licenza GNU GPL 3.
 
 ## Installazione
 
-Scarica `Eleu.msi` (oppure `Eleu-1.5.3.msi`, è lo stesso file) e aprilo: Eleu si installa per il tuo utente, senza
+Scarica `Eleu.msi` (oppure `Eleu-1.5.4.msi`, è lo stesso file) e aprilo: Eleu si installa per il tuo utente, senza
 permessi di amministratore e senza dover installare altro. Se c'è già una versione precedente, viene aggiornata.
 Nella guida (F1) ci sono tutti i comandi.
 
@@ -29,6 +29,13 @@ per la voce, almeno una voce di Windows.
 - **Aggiornamenti automatici**: una volta al giorno Eleu controlla se c'è una versione nuova e la installa.
 
 ## Novità di questa versione
+
+- **Righe vuote nella stampa Braille**: le righe vuote lasciate nel testo (per esempio per staccare i punti di una
+  scaletta o degli appunti) vengono stampate come righe vuote in Braille, una per una, anche più di seguito; prima Eleu
+  le toglieva. Non vengono stampate solo quelle che cadrebbero in cima a una pagina nuova o all'inizio e alla fine del
+  documento. Vale per l'invio diretto, la stampa tramite il driver, il file BRF e l'anteprima.
+
+Dalla versione 1.5.3:
 
 - **Enabling Technologies Juliet 120 e Romeo 60**: sono costruite sulle Index, quindi con l'invio diretto si sceglie
   il modello «Index Braille» (Eleu lo propone da solo se il nome della stampante lo fa capire). Eleu imposta anche la

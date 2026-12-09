@@ -112,6 +112,7 @@ public static class Paginator
             var page = new List<string>();
             int text = 0;
             var rows = all[i];
+            bool afterFold = false;
             for (int r = 0; r < format.LinesPerPage; r++)
             {
                 if (r == 0 && head is not null)
@@ -123,12 +124,14 @@ public static class Paginator
                     if (text >= rows.Count && footer is null)
                         break;
                     page.Add("");
+                    afterFold = true;
                 }
                 else if (text < rows.Count)
                 {
-                    // After the fold a blank spacing line is not needed: it would make three blank lines in a row.
-                    if (rows[text].Length == 0 && page.Count > 0 && page[^1].Length == 0 && text + 1 < rows.Count)
+                    // Right after the fold a blank line is not needed: it would make three blank lines in a row.
+                    if (afterFold && rows[text].Length == 0 && text + 1 < rows.Count)
                         text++;
+                    afterFold = false;
                     var row = rows[text++];
                     page.Add(row.Length == 0 ? "" : margin + row);
                 }
@@ -142,14 +145,17 @@ public static class Paginator
         return result;
     }
 
-    /// <summary>Double spacing: a blank line after every line of text (never two in a row).</summary>
+    /// <summary>
+    /// Double spacing: a blank line after every line of text (not two in a row, except for the empty lines of the text,
+    /// which still add space).
+    /// </summary>
     private static List<Line> Doubled(List<Line> rows)
     {
         var doubles = new List<Line>();
         for (int i = 0; i < rows.Count; i++)
         {
             doubles.Add(rows[i]);
-            bool nextBlank = i + 1 < rows.Count && rows[i + 1].Cells.Length == 0 && !rows[i + 1].NewPage;
+            bool nextBlank = i + 1 < rows.Count && rows[i + 1].Cells.Length == 0 && !rows[i + 1].NewPage && !rows[i + 1].Kept;
             if (rows[i].Cells.Length > 0 && !nextBlank)
                 doubles.Add(new Line(""));
         }
@@ -169,13 +175,28 @@ public static class Paginator
     }
 
     /// <summary>A line of text, with the heading (if it is the start of a heading) and whether it must start a new page.</summary>
-    private sealed record Line(string Cells, bool NewPage = false, (string Cells, int Level)? Heading = null);
+    /// <param name="Kept">An empty line of the text: with double spacing it is added to the spacing line, not merged with it.</param>
+    private sealed record Line(string Cells, bool NewPage = false, (string Cells, int Level)? Heading = null, bool Kept = false);
 
     private static List<Line> Lines(List<BrailleParagraph> paragraphs, PageFormat format, int width, Func<string, string> translate)
     {
         var rows = new List<Line>();
         int printPage = 0;
         bool newPage = false;
+        // Empty paragraphs (empty lines in the text) wait here: they become blank lines only if text follows on the same page,
+        // so none is left at the end of the document or before a page break.
+        int blanks = 0;
+        void AddBlanks(bool heading = false)
+        {
+            if (rows.Count > 0 && !newPage)
+            {
+                for (int i = 0; i < blanks; i++)
+                    rows.Add(new Line("", Kept: true));
+                if (heading && blanks == 0)
+                    rows.Add(new Line(""));
+            }
+            blanks = 0;
+        }
         foreach (var paragraph in paragraphs)
         {
             if (paragraph.NewPage && rows.Count > 0)
@@ -185,6 +206,7 @@ public static class Paginator
                 // The first print page is not marked: that is where it starts.
                 if (printPage > 0)
                 {
+                    AddBlanks();
                     var number = translate(paragraph.PrintPage.ToString());
                     rows.Add(new Line(new string(Hyphen, Math.Max(1, width - number.Length - 1)) + BrailleTranslator.EmptyCell + number, newPage));
                     newPage = false;
@@ -192,9 +214,12 @@ public static class Paginator
                 printPage = paragraph.PrintPage;
             }
             if (paragraph.Cells.Trim(BrailleTranslator.EmptyCell, ' ').Length == 0)
+            {
+                blanks++;
                 continue;
-            if (paragraph.IsHeading && rows.Count > 0 && !newPage)
-                rows.Add(new Line(""));
+            }
+            // Before a heading there is always a blank line: an empty line left there in the text does not add a second one.
+            AddBlanks(paragraph.IsHeading);
             int indent = paragraph.IsHeading ? 0 : Math.Clamp(format.ParagraphIndent, 0, Math.Max(0, width - 1));
             bool before = true;
             foreach (var row in GoToNextLine(paragraph.Cells, width, indent))

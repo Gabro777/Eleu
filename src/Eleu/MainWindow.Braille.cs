@@ -471,8 +471,9 @@ public sealed partial class MainWindow
         for (int i = 0; i < model.Paragraphs.Count && i < starts.Count; i++)
             model.Paragraphs[i].PrintPage = Pagination.PageOf(printPages, starts[i].Start);
 
-        var texts = Readable.From(model).Paragraphs.Where(p => p.Text.Trim().Length > 0).ToList();
-        if (texts.Count == 0)
+        // Empty paragraphs stay (with no cells): the empty lines left in the text become blank lines on the Braille page.
+        var texts = Readable.From(model).Paragraphs;
+        if (texts.All(p => p.Text.Trim().Length == 0))
         {
             _announcer.Announce("Il documento è vuoto");
             return null;
@@ -482,7 +483,8 @@ public sealed partial class MainWindow
         {
             return texts
                 .Select(p => new BrailleParagraph(
-                    BrailleTranslator.Translate((p.Bulleted ? "- " : "") + p.Text.Replace(Pagination.PageBreak.ToString(), "").Trim(), table ?? BrailleTranslator.Current),
+                    p.Text.Trim().Length == 0 ? ""
+                        : BrailleTranslator.Translate((p.Bulleted ? "- " : "") + p.Text.Replace(Pagination.PageBreak.ToString(), "").Trim(), table ?? BrailleTranslator.Current),
                     IsHeading: p.HeadingLevel > 0,
                     NewPage: p.PageBreak,
                     Level: p.HeadingLevel,
